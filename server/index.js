@@ -25,6 +25,7 @@ app.use("/api/comment", require("./routes/CommentReply"));
 app.use("/api/carousel", require("./routes/Carousel"));
 app.use("/api/order", require("./routes/OrderAddress"));
 app.use("/api/order", require("./routes/Order"));
+app.use("/api/esewa", require("./routes/Esewa"));
 app.use("/api/contact", require("./routes/Contact"));
 app.use("/api/metal", require("./routes/Prise"));
 app.use("/api/target", require("./routes/Target"));

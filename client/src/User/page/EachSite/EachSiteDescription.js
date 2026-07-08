@@ -6,6 +6,7 @@ import { FaHeart } from "react-icons/fa";
 import formatRS from "../../../libs/FormatRS";
 import FindGender from "../../../libs/FindGender";
 import ColorsShow from "../../../libs/ColorsShow";
+import SizesShow from "../../../libs/SizesShow";
 import axios from "axios";
 import { API_BASE_URL } from "../../../redux/config";
 import { useNavigate, useParams } from "react-router-dom";
@@ -71,6 +72,7 @@ const EachSiteDescription = ({ data }) => {
     }
   };
   const [pColor, setPColor] = useState("");
+  const [pSize, setPSize] = useState("");
 
   const [productQuantity, setProductQuantity] = useState(1);
 
@@ -88,6 +90,7 @@ const EachSiteDescription = ({ data }) => {
           userId,
           quantity: productQuantity,
           pColor,
+          size: pSize,
         };
         setOrderData([...orderData, data]);
       }
@@ -104,7 +107,9 @@ const EachSiteDescription = ({ data }) => {
         (data.price * productQuantity * data.discount) / 100;
       let final = [{ price, productName: data.title }];
       setSummaryData(final);
-      setOrderNowData([{ productId: data._id, quantity: productQuantity }]);
+      setOrderNowData([
+        { productId: data._id, quantity: productQuantity, size: pSize },
+      ]);
       setIsOrderNow(true);
       navigate(`/checkout/${id}`);
     }
@@ -153,6 +158,10 @@ const EachSiteDescription = ({ data }) => {
               pColor={pColor}
               setPColor={setPColor}
             />
+          </div>
+          <div className="text-black/80 flex items-center">
+            <div>Choose Size:</div>
+            <SizesShow pSize={pSize} setPSize={setPSize} />
           </div>
         </div>
         <div className="font-poppins flex w-[150px] border shadow">

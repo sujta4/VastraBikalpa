@@ -6,6 +6,7 @@ const Order = mongoose.Schema({
       productId: { type: mongoose.Schema.Types.ObjectId, ref: "Blogs" },
       quantity: { type: Number, default: 1 },
       price: { type: Number },
+      size: { type: String, enum: ["S", "M", "L", "XL"] },
     },
   ],
   totalPrice: { type: Number },

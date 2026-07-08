@@ -33,8 +33,8 @@ export default function ModalFun(props) {
   const [productNumber, setProdutNumber] = useState(1);
   useEffect(() => {
     if (viewDetal.products && viewDetal.products.length > 0) {
-      const { productId, quantity } = viewDetal.products[0];
-      const productObject = { productId, quantity };
+      const { productId, quantity, size } = viewDetal.products[0];
+      const productObject = { productId, quantity, size };
       setProductOne(productObject);
     }
   }, [viewDetal]);
@@ -136,6 +136,7 @@ export default function ModalFun(props) {
                                 {
                                   productId: e.productId,
                                   quantity: e.quantity,
+                                  size: e.size,
                                 },
                                 index + 1
                               )
@@ -202,6 +203,14 @@ export default function ModalFun(props) {
                         <span className="capitalize">Price:</span>
                         <span className="capitalize">
                           {FormatRS(productOne?.productId?.price)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="w-full flex gap-5">
+                      <div className="flex gap-1 w-[40%]">
+                        <span className="capitalize">Size:</span>
+                        <span className="uppercase">
+                          {productOne?.size || "N/A"}
                         </span>
                       </div>
                     </div>

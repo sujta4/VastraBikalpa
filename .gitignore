@@ -1,0 +1,3 @@
+# Local MongoDB server + data (set up for local dev only, not part of the app)
+/mongodb/
+/mongodb-data/

@@ -3,7 +3,6 @@ import ProductContext from "./ProductContext";
 import axios from "axios";
 import { API_BASE_URL } from "../../redux/config";
 import { useNavigate } from "react-router-dom";
-const { generateEsewaSignature } = require("./esewasignature");
 
 const ProductState = (props) => {
   const [orderData, setOrderData] = useState(
@@ -21,7 +20,7 @@ const ProductState = (props) => {
   const combineObjects = (arr) => {
     const combined = {};
     arr.forEach((obj) => {
-      const key = obj.productId + obj.userId + obj.pColor;
+      const key = obj.productId + obj.userId + obj.pColor + obj.size;
       if (combined[key]) {
         combined[key].quantity += obj.quantity;
       } else {
@@ -112,33 +111,32 @@ const ProductState = (props) => {
   const [isOrderNow, setIsOrderNow] = useState(false);
   const [orderNowData, setOrderNowData] = useState([]);
 
-  // ======================== for update payment ================
-  const updateOrderBilling = async (pid, totalAmount, scd, { signal } = {}) => {
+  // ======================== for verifying esewa payment ================
+  const verifyEsewaPayment = async (orderId, { signal } = {}) => {
     try {
-      const response = await axios.put(
-        `${API_BASE_URL}/api/order/order/payment-success/${pid}/${totalAmount}/${scd}`,
-        {},
+      const response = await axios.get(
+        `${API_BASE_URL}/api/esewa/verify/${orderId}`,
         {
           headers: {
             "auth-token": JSON.parse(localStorage.getItem("token")),
           },
-          signal, // Pass the AbortSignal
+          signal,
         }
       );
       return response.data;
     } catch (error) {
       if (!axios.isCancel(error)) {
-        console.error("Payment error:", error);
+        console.error("Payment verification error:", error);
         throw error;
       }
     }
   };
 
-  // ======================== for delete order ================
-  const deleteOrder = async (orderId) => {
+  // ======================== for cancelling a pending (unpaid) order ================
+  const cancelPendingOrder = async (orderId) => {
     try {
       const response = await axios.delete(
-        `${API_BASE_URL}/api/order/product/order/each/${orderId}`,
+        `${API_BASE_URL}/api/esewa/cancel/${orderId}`,
         {
           headers: {
             "auth-token": JSON.parse(localStorage.getItem("token")),
@@ -147,8 +145,8 @@ const ProductState = (props) => {
       );
       return response.data;
     } catch (error) {
-      console.error("Error deleting order:", error);
-      throw error; // Re-throw the error to handle it outside of this function if needed
+      console.error("Error cancelling order:", error);
+      throw error;
     }
   };
 
@@ -172,12 +170,6 @@ const ProductState = (props) => {
     form.submit();
   }
 
-  // Updated environment variables structure
-  // NEXT_PUBLIC_URL="http://localhost:3000"
-  // ESEWA_SECRET_KEY="8gBm/:&EnhH.1/q"
-  // ESEWA_MERCHANT_ID="EPAYTEST"
-  // ESEWA_BASE_URL_V2="https://rc-epay.esewa.com.np/api/epay/main/v2/form"
-
   const finalOrderDeliver = async (data, instant, COD) => {
     try {
       if (COD) {
@@ -185,40 +177,21 @@ const ProductState = (props) => {
         navigate("/Success"); // Navigate to success page for COD
         return;
       } else {
-
         const resData = await postOrderData(data);
         if (resData.data) {
-          // eSewa v2 API endpoint
-          const path = "https://rc-epay.esewa.com.np/api/epay/main/v2/form";
+          // Ask the server to compute the amount and sign the eSewa payload -
+          // the secret key must never be present in the browser.
+          const initRes = await axios.post(
+            `${API_BASE_URL}/api/esewa/initiate/${resData.data._id}`,
+            {},
+            {
+              headers: {
+                "auth-token": JSON.parse(localStorage.getItem("token")),
+              },
+            }
+          );
 
-          // Calculate amounts
-          const amount = resData.data.totalPrice - 100; // Product amount
-          const tax_amount = 0; // Tax amount
-          const product_service_charge = 0; // Service charge
-          const product_delivery_charge = 100; // Delivery charge
-          const total_amount = resData.data.totalPrice; // Total amount
-          const transaction_uuid = resData.data?._id; // Unique transaction ID
-          const product_code = "EPAYTEST"; // Your merchant code
-
-          // Create signature message (order matters!)
-          const message = `total_amount=${total_amount},transaction_uuid=${transaction_uuid},product_code=${product_code}`;
-          const signature = generateEsewaSignature(message);
-
-          let params = {
-            amount: amount,
-            tax_amount: tax_amount,
-            total_amount: total_amount,
-            transaction_uuid: transaction_uuid,
-            product_code: product_code,
-            product_service_charge: product_service_charge,
-            product_delivery_charge: product_delivery_charge,
-            success_url: "http://localhost:3000/esewa_payment_success",
-            failure_url: "http://localhost:3000/esewa_payment_failed",
-            signed_field_names: "total_amount,transaction_uuid,product_code",
-            signature: signature,
-          };
-
-          PaymentPostV2(path, params);
+          PaymentPostV2(initRes.data.esewaPaymentUrl, initRes.data.params);
         } else {
           throw new Error("Failed to create order");
         }
@@ -230,7 +203,6 @@ const ProductState = (props) => {
           }, 3000);
         }
       }
-
     } catch (error) {
       console.error("Error processing order:", error);
     }
@@ -282,8 +254,8 @@ const ProductState = (props) => {
         setOrderNowData,
         setCheckoutPop,
         checkoutPop,
-        updateOrderBilling,
-        deleteOrder,
+        verifyEsewaPayment,
+        cancelPendingOrder,
       }}
     >
       {props.children}

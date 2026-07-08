@@ -7,7 +7,6 @@ const OrderAddress = require("../models/OrderAddress");
 const Price = require("../models/Price");
 const fetchUser = require("../middleware/fetchuser");
 const checkPrivilege = require("../middleware/checkPrivilege");
-const checkIsSuccess = require("../middleware/checkIsSuccess");
 
 route.get("/product/order", async (req, res) => {
   try {
@@ -257,61 +256,8 @@ route.get("/orders/count-success", checkPrivilege, async (req, res) => {
     res.status(500).json({ error: "Some error occurred: " + e.message });
   }
 });
-const getOrderByIdRouteHandler = async (Id) => {
-  try {
-    const order = await Order.findById(Id);
-
-    if (!order) {
-      throw new Error("Order not found");
-    }
-
-    return order;
-  } catch (e) {
-    throw e; // Rethrow the error to be caught by the caller
-  }
-};
-
-// http://localhost:8000/api/order/order/payment-success/65dc379c43d89a02dc86b0f6/10900/EPAYTEST
-route.put(
-  "/order/payment-success/:pid/:totalAmount/:scd",
-  checkIsSuccess,
-  fetchUser,
-  async (req, res) => {
-    try {
-      const paymentData = req.paymentData;
-      const resData = await getOrderByIdRouteHandler(paymentData.pid);
-
-      if (!resData) return res.status(400).json({ error: "Order not found" });
-
-      // Check if the logged-in user matches the user associated with the order
-      if (String(req.user.id) !== String(resData.userId)) {
-        return res.status(400).json({ error: "User does not match" });
-      }
-
-      // Update the order's billing information
-      resData.billing = true;
-      resData.billingRef = paymentData.refId;
-
-      // Save the updated order
-      await resData.save();
-
-      for (const product of resData.products) {
-        const { productId, quantity } = product;
-        const blog = await Blogs.findById(productId);
-        const updatedQuantity = blog.maxQuantity - quantity;
-        await Blogs.updateOne(
-          { _id: productId },
-          { $set: { maxQuantity: updatedQuantity } }
-        );
-      }
-
-      // Send response with updated order data
-      res.json({ resData });
-    } catch (e) {
-      res.status(500).json({ error: "Some error occurred: " + e.message });
-    }
-  }
-);
+// Payment initiation/verification for eSewa now lives in routes/Esewa.js
+// (mounted at /api/esewa) - it supersedes the old /order/payment-success route.
 
 route.delete("/product/order/each/:id", fetchUser, async (req, res) => {
   try {

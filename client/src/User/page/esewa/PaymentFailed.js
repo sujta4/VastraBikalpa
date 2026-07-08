@@ -1,11 +1,21 @@
-import React from "react";
+import React, { useContext, useEffect } from "react";
 import { Button } from "@nextui-org/react";
 import { FaArrowLeft } from "react-icons/fa6";
 import { useNavigate } from "react-router-dom";
 import { MdError } from "react-icons/md";
+import ProductContext from "../../../context/productContext/ProductContext";
 
 const OrderFailed = () => {
   const navigate = useNavigate();
+  const { cancelPendingOrder } = useContext(ProductContext);
+
+  useEffect(() => {
+    const orderId = new URLSearchParams(window.location.search).get("oid");
+    if (orderId) {
+      cancelPendingOrder(orderId).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div>

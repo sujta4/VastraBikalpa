@@ -17,6 +17,7 @@ const columns = [
   { name: "PRODUCT NAME ", uid: "productname", sortable: true },
   { name: "PER PRODUCT PRICE", uid: "productprice", sortable: true },
   { name: "PRODUCT COLOR", uid: "color" },
+  { name: "SIZE", uid: "size" },
   { name: "ADD PRODUCT", uid: "addrem" },
   { name: "ACTIONS", uid: "actions" },
 ];
@@ -25,6 +26,7 @@ const INITIAL_VISIBLE_COLUMNS = [
   "productname",
   "productprice",
   "color",
+  "size",
   "addrem",
   "actions",
 ];
@@ -56,9 +58,14 @@ export default function TablePage({ cartData }) {
     });
   }, [cartData, sortDescriptor]);
 
+  const isSameLineItem = (item, data) =>
+    item.productId === data.productId &&
+    item.pColor === data.pColor &&
+    item.size === data.size;
+
   const decreaseQuantity = (data) => {
     const updatedOrderData = cartData.map((item) => {
-      if (item.productId === data.productId) {
+      if (isSameLineItem(item, data)) {
         const newQuantity = Math.max(item.quantity - 1, 1);
         return { ...item, quantity: newQuantity };
       }
@@ -69,7 +76,7 @@ export default function TablePage({ cartData }) {
 
   const increaseQuantity = (data) => {
     const updatedOrderData = cartData.map((item) => {
-      if (item.productId === data.productId) {
+      if (isSameLineItem(item, data)) {
         const newQuantity = Math.min(
           item.quantity + 1,
           item.product.maxQuantity
@@ -82,13 +89,14 @@ export default function TablePage({ cartData }) {
   };
 
   const deleteBtnClk = (e) => {
-    const { pColor, productId, userId } = e;
+    const { pColor, productId, userId, size } = e;
     const newData = orderData.filter(
       (order) =>
         !(
           order.pColor === pColor &&
           order.productId === productId &&
-          order.userId === userId
+          order.userId === userId &&
+          order.size === size
         )
     );
     setOrderData(newData);
@@ -162,6 +170,11 @@ export default function TablePage({ cartData }) {
               <TableCell>
                 <div className="flex flex-col capitalize line-clamp-1 max-w-[100px]">
                   {e?.pColor}
+                </div>
+              </TableCell>
+              <TableCell>
+                <div className="flex flex-col uppercase line-clamp-1 max-w-[100px]">
+                  {e?.size}
                 </div>
               </TableCell>
               <TableCell>

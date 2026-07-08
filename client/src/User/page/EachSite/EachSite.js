@@ -49,6 +49,19 @@ const EachSite = () => {
       behavior: "smooth",
     });
   }, [id]);
+
+  // Record that this product was viewed so it can inform "Recommended for you".
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token || !id) return;
+    axios
+      .post(
+        `${API_BASE_URL}/api/recomendation/view/${id}`,
+        {},
+        { headers: { "auth-token": JSON.parse(token) } }
+      )
+      .catch(() => {});
+  }, [id]);
   const GetRelatedData = async (catId) => {
     if (catId) {
       const data = await GetRelatedProductCategory(catId);

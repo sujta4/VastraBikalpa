@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
 import Filter from "./Filter";
 import Products from "./Products";
 import Services from "../../common/page/Services";
 import Related from "../../common/page/Related";
+import { API_BASE_URL } from "../../../redux/config";
 
 const ServiceLayout = ({ data, filterData, setFilterData, relatedData }) => {
   const finalrelatedData = relatedData
@@ -47,6 +49,24 @@ const ServiceLayout = ({ data, filterData, setFilterData, relatedData }) => {
   }
 
   // =================== for filter (end)================
+
+  // Record what the user searches for so it can inform "Recommended for you".
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token || searchSrt.trim().length < 3) return;
+
+    const timer = setTimeout(() => {
+      axios
+        .post(
+          `${API_BASE_URL}/api/recomendation/search`,
+          { term: searchSrt.trim() },
+          { headers: { "auth-token": JSON.parse(token) } }
+        )
+        .catch(() => {});
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [searchSrt]);
 
   const itemsPerPage = 15;
   const maxPage = Math.ceil(lastSearch.length / itemsPerPage);

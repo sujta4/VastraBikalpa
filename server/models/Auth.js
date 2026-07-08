@@ -17,6 +17,18 @@ const User = mongoose.Schema({
     default: Date.now(),
   },
   likedProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Blogs" }],
+  searchHistory: [
+    {
+      term: String,
+      date: { type: Date, default: Date.now },
+    },
+  ],
+  viewedProducts: [
+    {
+      productId: { type: mongoose.Schema.Types.ObjectId, ref: "Blogs" },
+      date: { type: Date, default: Date.now },
+    },
+  ],
 });
 
 module.exports = mongoose.model("user", User);

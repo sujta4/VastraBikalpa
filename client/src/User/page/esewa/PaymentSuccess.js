@@ -4,30 +4,47 @@ import { useNavigate } from "react-router-dom";
 import Success from "./Success";
 
 const PaymentSuccess = () => {
-  const { updateOrderBilling, deleteOrder } = useContext(ProductContext);
-  const navigae = useNavigate();
+  const { verifyEsewaPayment, cancelPendingOrder } = useContext(ProductContext);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    const orderId = urlParams.get("oid");
-    const amount = urlParams.get("amt");
-    if (orderId) {
-      updateOrderBilling(orderId, amount, "EPAYTEST")
-        .then((res) => {
-          if (res.resData?.billing) {
-            localStorage.removeItem("cartData");
-            // navigae("/success");
-          } else {
-            deleteOrder(orderId).then((respo) => {
-              navigae("/esewa_payment_failed");
-            });
-          }
-        })
-        .catch((error) => {
-          console.error("Error updating billing:", error);
-        });
+    const encodedData = urlParams.get("data");
+
+    if (!encodedData) {
+      navigate("/esewa_payment_failed");
+      return;
     }
-  }, [deleteOrder, updateOrderBilling, navigae]);
+
+    let orderId = null;
+    try {
+      const decoded = JSON.parse(atob(encodedData));
+      orderId = decoded.transaction_uuid;
+    } catch (e) {
+      navigate("/esewa_payment_failed");
+      return;
+    }
+
+    if (!orderId) {
+      navigate("/esewa_payment_failed");
+      return;
+    }
+
+    verifyEsewaPayment(orderId)
+      .then((res) => {
+        if (res?.success) {
+          localStorage.removeItem("cartData");
+        } else {
+          cancelPendingOrder(orderId).finally(() => {
+            navigate("/esewa_payment_failed");
+          });
+        }
+      })
+      .catch(() => {
+        navigate("/esewa_payment_failed");
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div>

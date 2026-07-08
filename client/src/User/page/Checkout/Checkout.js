@@ -80,6 +80,7 @@ const Checkout = ({ finalTable }) => {
         const result = finalTable.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          size: item.size,
         }));
 
         const orderFinal = {
@@ -103,6 +104,7 @@ const Checkout = ({ finalTable }) => {
         const result = finalTable.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          size: item.size,
         }));
 
         const orderFinal = {
